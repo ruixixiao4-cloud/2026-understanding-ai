@@ -11,14 +11,7 @@ class RushHour(SearchProblem):
         # ========= 게임판 생성 ====================================================
         
         # state가 문자열로 들어오기 때문에 보드판을 생성해 각 차들의 수직 수평 방향 구분 
-        board = [[], [], [], [], [], []]
-        
-        for i in range(6):
-            for j in range(6):
-                if len(board[i]) == 6:
-                    continue
-                board[i].append(state[j])
-            state = state[j+1:]
+        board = [ list(state[s:s+6]) for s in range(0, 36, 6) ] 
         
         horizontal = {} # 가로로 움직이는 차들의 딕셔너리
         vertical = {} # 세로로 움직이는 차들의 딕셔너리
