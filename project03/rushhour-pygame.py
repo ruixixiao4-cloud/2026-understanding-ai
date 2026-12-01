@@ -12,7 +12,21 @@ class RushHour(SearchProblem):
         pass
 
     def is_goal(self, state):
-        pass
+        # Goal: the tail of the red car 'A' reaches the rightmost column
+        # of its row (the exit).
+        # Nothing is hard-coded: the board size, the red car's row and its
+        # length are all derived from the given state.
+
+        # Board size: state stores every cell row by row and the board is
+        # square, so number of cells = size * size, i.e. size = sqrt(len).
+        n = int(len(state) ** 0.5)
+
+        # Tail index: the last 'A' in the string is the red car's
+        # rightmost cell.
+        tail = state.rindex('A')
+
+        # Column of the tail = index % size; rightmost column = size - 1.
+        return tail % n == n - 1
 
     def heuristic(self, state):
         pass
