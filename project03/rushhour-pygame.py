@@ -109,7 +109,23 @@ class RushHour(SearchProblem):
         return tail % n == n - 1
 
     def heuristic(self, state):
-        pass
+        # 목표 상태(빨간 차가 출구에 도착)면 남은 이동 횟수는 0
+        if self.is_goal(state):
+            return 0
+
+        # 보드 한 변의 길이 (6x6이면 6)
+        n = int(len(state) ** 0.5)
+
+        # 빨간 차 'A'의 오른쪽 끝 칸 위치와, 그 줄의 끝(다음 줄 시작) 위치
+        tail = state.rindex('A')
+        row_end = (tail // n + 1) * n
+
+        # 빨간 차 앞(오른쪽)부터 출구까지 길을 막고 있는 차들 (같은 차는 한 번만 셈)
+        blocking_cars = set(state[tail + 1:row_end]) - {'o'}
+
+        # 막고 있는 차들은 최소 한 번씩 움직여야 하고, 빨간 차도 최소 한 번 움직여야 함
+        # → 실제 최소 이동 횟수보다 크게 추정하지 않음 (과대평가 X)
+        return 1 + len(blocking_cars)
 # ---------------------------------------------------------------------
 
 
