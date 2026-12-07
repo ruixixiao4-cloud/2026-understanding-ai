@@ -9,7 +9,23 @@ class RushHour(SearchProblem):
         pass
 
     def result(self, state, action):
-        pass
+        car_id, distance = action
+
+        board, car_info = decode_board(state)
+
+        car_num = car_idx[car_id]
+        info = car_info[car_num]
+
+        new_board = board.copy()
+
+        for cell in info["cells"]:
+            new_board[tuple(cell)] = 0
+
+        for cell in info["cells"]:
+            new_pos = cell + info["direction"] * distance
+            new_board[tuple(new_pos)] = car_num
+
+        return encode_board(new_board)
 
     def is_goal(self, state):
         pass
