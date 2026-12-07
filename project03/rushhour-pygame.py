@@ -89,7 +89,23 @@ class RushHour(SearchProblem):
         # 결과 예시 : can_move = [("A", 2), ("B", 1)....] -> ("막대의 문자", 이동가능한 칸수)의 튜플로 이루어진 리스트가 can_move가 됨.
 
     def result(self, state, action):
-        pass
+        car_id, distance = action
+
+        board, car_info = decode_board(state)
+
+        car_num = car_idx[car_id]
+        info = car_info[car_num]
+
+        new_board = board.copy()
+
+        for cell in info["cells"]:
+            new_board[tuple(cell)] = 0
+
+        for cell in info["cells"]:
+            new_pos = cell + info["direction"] * distance
+            new_board[tuple(new_pos)] = car_num
+
+        return encode_board(new_board)
 
     def is_goal(self, state):
         # Goal: the tail of the red car 'A' reaches the rightmost column
