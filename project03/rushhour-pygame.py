@@ -136,8 +136,8 @@ class RushHour(SearchProblem):
         tail = state.rindex('A')
         row_end = (tail // n + 1) * n
 
-        # 빨간 차 앞(오른쪽)부터 출구까지 길을 막고 있는 차들 (같은 차는 한 번만 셈)
-        blocking_cars = set(state[tail + 1:row_end]) - {'o'}
+        # 빨간 차 앞(오른쪽)부터 출구까지 길을 막고 있는 차들 (빈칸 'o'과 빨간 차 'A' 제외, 중복 제거)
+        blocking_cars = set(state[tail + 1:row_end]) - {'o', 'A'}
 
         # 막고 있는 차들은 최소 한 번씩 움직여야 하고, 빨간 차도 최소 한 번 움직여야 함
         # → 실제 최소 이동 횟수보다 크게 추정하지 않음 (과대평가 X)
@@ -432,7 +432,7 @@ while running:
                 # 버튼이 클릭되었을 때
                 current_state_str = encode_board(state)
                 problem = RushHour(current_state_str)
-                result = astar(problem)
+                result = astar(problem, graph_search=True)
                 solution_actions = result.path()
                 if len(solution_actions) > 1:
                     next_action = solution_actions[1][0]
