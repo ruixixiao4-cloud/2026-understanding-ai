@@ -6,16 +6,142 @@ class RushHour(SearchProblem):
         self.initial_state = initial_state
 
     def actions(self, state):
-       pass
+        tmp = state
+
+        # ========= 게임판 생성 ====================================================
+        
+        # state가 문자열로 들어오기 때문에 보드판을 생성해 각 차들의 수직 수평 방향 구분 
+        board = [ list(state[s:s+6]) for s in range(0, 36, 6) ] 
+        
+        horizontal = {} # 가로로 움직이는 차들의 딕셔너리
+        vertical = {} # 세로로 움직이는 차들의 딕셔너리
+
+        # ================ 각 차들이 수평, 수직 방향인지 나눠 주는 코딩 ==============
+
+        # 수평 방향(가로)으로 움직이는 차들을 horizontal 딕셔너리에 추가
+        # ex) horizontal = {"A" : [[0,1], [0,2]]....}
+        for row in range(6):
+            for col in range(5):
+                char = board[row][col]
+                if char == 'o':
+                    continue
+                if char == board[row][col + 1]:
+                    if char in horizontal:
+                        horizontal[char].append([row, col + 1])
+                    else:
+                        horizontal[char] = [[row, col], [row, col + 1]]            
+
+        # 수직 방향(세로)으로 움직이는 차들을 vertical 딕셔너리에 추가
+        # ex) vertical = {"B": [[0,1], [1,1]]...}
+        for col in range(6):
+            for row in range(5):
+                char = board[row][col]
+                if char == 'o':
+                    continue
+                if char == board[row+1][col]:
+                    if char in vertical: 
+                        vertical[char].append([row+1, col])
+                    else:
+                        vertical[char] = [[row, col], [row + 1, col]]
+
+
+        # ========== 차가 이동할 수 있는 모든 경우의 수에 관한 코딩 ================
+
+        # 각 문자들이 움직일 수 있는 경우의 수를 can_move리스트에 ("char", "이동 가능한 칸 수")같은 튜플 형태로 추가
+        can_move = []
+
+        # 수평 방향(가로)으로 움직일 수 차들의 action에 추가  
+        for kr, rloc in horizontal.items():
+
+            r = rloc[0][0] # 하나의 차가 공통적으로 가지는 row의 위치
+            left_col = rloc[0][1] # 가장 왼쪽 column
+            right_col = rloc[-1][1] # 가장 오른쪽 column
+
+            for step in range(1, 5):
+                if left_col - step < 0 or board[r][left_col-step] != 'o': # 보드판을 벗어나거나 빈칸이 아닌 경우 True
+                    break
+                can_move.append((kr, -step)) # 왼쪽으로 움직일 수 있는 경우의 수
+
+            for step in range(1,5):
+                if right_col + step > 5 or board[r][right_col+step] != 'o':
+                    break
+                can_move.append((kr, step)) # 오른쪽으로 움직일 수 있는 경우의 수
+
+        # 수직 방향(세로)으로 움직일 수 있는 차들의 action
+        for kc, cloc in vertical.items():
+
+            c = cloc[0][1] # 하나의 차가 공통적으로 가지는 column의 위치
+            top_col = cloc[0][0] # 가장 위의 위치
+            bottom_col = cloc[-1][0] # 가장 아래의 위치
+
+            for step in range(1, 5):
+                if top_col - step < 0 or board[top_col-step][c] != 'o': # 수평방향에 조건과 거의 비슷
+                    break
+                can_move.append((kc, -step)) # 위로 움직일 수 있는 경우의 수
+
+            for step in range(1, 5):
+                if bottom_col + step > 5 or board[bottom_col+step][c] != 'o':
+                    break
+                can_move.append((kc, step)) # 아래로 움직일 수 있는 경우의 수
+            
+        state = tmp
+        return can_move
+        # 결과 예시 : can_move = [("A", 2), ("B", 1)....] -> ("막대의 문자", 이동가능한 칸수)의 튜플로 이루어진 리스트가 can_move가 됨.
 
     def result(self, state, action):
-        pass
+        car_id, distance = action
+
+        board, car_info = decode_board(state)
+
+        car_num = car_idx[car_id]
+        info = car_info[car_num]
+
+        new_board = board.copy()
+
+        for cell in info["cells"]:
+            new_board[tuple(cell)] = 0
+
+        for cell in info["cells"]:
+            new_pos = cell + info["direction"] * distance
+            new_board[tuple(new_pos)] = car_num
+
+        return encode_board(new_board)
 
     def is_goal(self, state):
-        pass
+        # Goal: the tail of the red car 'A' reaches the rightmost column
+        # of its row (the exit).
+        # Nothing is hard-coded: the board size, the red car's row and its
+        # length are all derived from the given state.
+
+        # Board size: state stores every cell row by row and the board is
+        # square, so number of cells = size * size, i.e. size = sqrt(len).
+        n = int(len(state) ** 0.5)
+
+        # Tail index: the last 'A' in the string is the red car's
+        # rightmost cell.
+        tail = state.rindex('A')
+
+        # Column of the tail = index % size; rightmost column = size - 1.
+        return tail % n == n - 1
 
     def heuristic(self, state):
-        pass
+        # 목표 상태(빨간 차가 출구에 도착)면 남은 이동 횟수는 0
+        if self.is_goal(state):
+            return 0
+
+        # 보드 한 변의 길이 (6x6이면 6)
+        n = int(len(state) ** 0.5)
+
+        # 빨간 차 'A'의 오른쪽 끝 칸 위치와, 그 줄의 끝(다음 줄 시작) 위치
+        tail = state.rindex('A')
+        row_end = (tail // n + 1) * n
+
+        # 빨간 차 앞(오른쪽)부터 출구까지 길을 막고 있는 차들 (빈칸 'o'과 빨간 차 'A' 제외, 중복 제거)
+        blocking_cars = set(state[tail + 1:row_end]) - {'o', 'A'}
+
+        # 막고 있는 차들은 최소 한 번씩 움직여야 하고, 빨간 차도 최소 한 번 움직여야 함
+        # → 실제 최소 이동 횟수보다 크게 추정하지 않음 (과대평가 X)
+        return 1 + len(blocking_cars)
 # ---------------------------------------------------------------------
 
 
@@ -306,7 +432,7 @@ while running:
                 # 버튼이 클릭되었을 때
                 current_state_str = encode_board(state)
                 problem = RushHour(current_state_str)
-                result = astar(problem)
+                result = astar(problem, graph_search=True)
                 solution_actions = result.path()
                 if len(solution_actions) > 1:
                     next_action = solution_actions[1][0]
